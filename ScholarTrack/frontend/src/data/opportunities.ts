@@ -22,7 +22,7 @@ export const opportunities: Opportunity[] = [
       'Computer Science',
       'Science',
     ],
-    imageUrl: '/images/japan.jpg',
+    imageUrl: '/images/scholarships/MEXT.jpg',
     eligibility: [
       'Meet the applicable academic requirements',
       'Meet the relevant age and nationality requirements',
@@ -51,7 +51,7 @@ export const opportunities: Opportunity[] = [
       'Technology',
       'Public Policy',
     ],
-    imageUrl: '/images/uk.jpg',
+    imageUrl: '/images/scholarships/Chevening.jpg',
     eligibility: [
       'Meet the applicable eligibility requirements',
       'Meet the work experience requirements',
@@ -80,7 +80,7 @@ export const opportunities: Opportunity[] = [
       'Data Science',
       'Engineering',
     ],
-    imageUrl: '/images/innovation.jpg',
+    imageUrl: '/images/competitions/Innovation.jpg',
     eligibility: [
       'Be a university student',
       'Submit an original project proposal',

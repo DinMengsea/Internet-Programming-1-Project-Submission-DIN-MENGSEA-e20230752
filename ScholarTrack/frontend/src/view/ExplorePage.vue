@@ -3,182 +3,379 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
+
+import { useAuthStore } from '../stores/auth'
 import { useOpportunityStore } from '../stores/opportunity'
 import OpportunityGrid from '../components/OpportunitiesGrid.vue'
 
 const router = useRouter()
+
+// Authentication and role
+const authStore = useAuthStore()
+
+// Opportunity store
 const opportunityStore = useOpportunityStore()
 
-// Extract reactive state from Pinia
 const {
   opportunities,
   loading,
   error,
-  isEmpty,
-  hasData,
 } = storeToRefs(opportunityStore)
 
+// Search and filtering
 const searchQuery = ref('')
+const selectedCategory = ref('All')
+const selectedCountry = ref('All')
 
-// Fetch opportunities from JSON Server
-onMounted(() => {
-  opportunityStore.fetchOpportunities()
-})
+const categories = computed(() => [
+  'All',
+  ...new Set(opportunities.value.map(item => item.category)),
+])
+
+const countries = computed(() => [
+  'All',
+  ...new Set(opportunities.value.map(item => item.country)),
+])
 
 // Filter opportunities
 const filteredOpportunities = computed(() => {
-  const query = searchQuery.value.trim().toLowerCase()
+  return opportunities.value.filter(opportunity => {
+    const query = searchQuery.value.toLowerCase().trim()
 
-  if (!query) {
-    return opportunities.value
-  }
-
-  return opportunities.value.filter((opportunity) => {
-    return (
+    const matchesSearch =
       opportunity.title.toLowerCase().includes(query) ||
       opportunity.provider.toLowerCase().includes(query) ||
-      opportunity.category.toLowerCase().includes(query) ||
-      opportunity.country.toLowerCase().includes(query)
-    )
+      opportunity.description.toLowerCase().includes(query)
+
+    const matchesCategory =
+      selectedCategory.value === 'All' ||
+      opportunity.category === selectedCategory.value
+
+    const matchesCountry =
+      selectedCountry.value === 'All' ||
+      opportunity.country === selectedCountry.value
+
+    return matchesSearch && matchesCategory && matchesCountry
   })
 })
 
-function viewDetails(id: string) {
+// Navigate to create opportunity page
+function goToCreateOpportunity() {
+  if (!authStore.isAdmin) return
+
+  router.push('/opportunities/new')
+}
+
+// Navigate to opportunity detail
+function handleViewDetails(id: string) {
   router.push(`/opportunities/${id}`)
 }
 
-function retryLoading() {
+// Fetch opportunities
+onMounted(() => {
   opportunityStore.fetchOpportunities()
-}
+})
 </script>
 
 <template>
   <main class="explore-page">
-    <header class="page-heading">
-      <p class="eyebrow">YOUR NEXT OPPORTUNITY STARTS HERE</p>
-      <h1>Explore Opportunities</h1>
-      <p>Discover scholarships, competitions, and more.</p>
-    </header>
 
-    <!-- Search -->
-    <input
-      v-model="searchQuery"
-      type="search"
-      placeholder="Search by title, provider, category, or country..."
-      aria-label="Search opportunities"
-      class="search-input"
-    />
+    <!-- Page heading -->
+    <section class="explore-header">
+      <div class="heading-content">
+        <span class="eyebrow">DISCOVER YOUR FUTURE</span>
 
-    <!-- Loading State -->
+        <h1>Explore Opportunities</h1>
+
+        <p>
+          Discover scholarships, internships, and competitions
+          that help you achieve your goals.
+        </p>
+      </div>
+
+      <!-- Only Admin can see this button -->
+      <button
+        v-if="authStore.isAdmin"
+        class="add-opportunity-btn"
+        @click="goToCreateOpportunity"
+      >
+        <span class="plus-icon">+</span>
+        Add Opportunity
+      </button>
+    </section>
+
+    <!-- Search and filters -->
+    <section class="filter-section">
+
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Search opportunities..."
+        />
+      </div>
+
+      <select v-model="selectedCategory">
+        <option
+          v-for="category in categories"
+          :key="category"
+          :value="category"
+        >
+          {{ category === 'All' ? 'All Categories' : category }}
+        </option>
+      </select>
+
+      <select v-model="selectedCountry">
+        <option
+          v-for="country in countries"
+          :key="country"
+          :value="country"
+        >
+          {{ country === 'All' ? 'All Countries' : country }}
+        </option>
+      </select>
+
+    </section>
+
+    <!-- Results information -->
+    <section class="results-header">
+      <div>
+        <h2>Available Opportunities</h2>
+
+        <p>
+          Showing {{ filteredOpportunities.length }}
+          opportunities
+        </p>
+      </div>
+    </section>
+
+    <!-- Loading -->
     <div v-if="loading" class="state-message">
+      <div class="loader"></div>
       <p>Loading opportunities...</p>
     </div>
 
-    <!-- Error State -->
+    <!-- Error -->
     <div v-else-if="error" class="state-message error-state">
+      <h3>Something went wrong</h3>
       <p>{{ error }}</p>
-      <button type="button" @click="retryLoading">
+
+      <button @click="opportunityStore.fetchOpportunities()">
         Try Again
       </button>
     </div>
 
-    <!-- Empty State -->
-    <div v-else-if="isEmpty" class="state-message">
-      <p>No opportunities available yet.</p>
-    </div>
+    <!-- Opportunity cards -->
+    <OpportunityGrid
+      v-else
+      :opportunities="filteredOpportunities"
+      @view-details="handleViewDetails"
+    />
 
-    <!-- Success State -->
-    <section v-else-if="hasData">
-      <p class="results-count">
-        {{ filteredOpportunities.length }} opportunities found
-      </p>
-
-      <div
-        v-if="filteredOpportunities.length === 0"
-        class="state-message"
-      >
-        <p>No matching opportunities found.</p>
-        <p>Try another search keyword.</p>
-      </div>
-
-      <OpportunityGrid
-        v-else
-        :opportunities="filteredOpportunities"
-        @view-details="viewDetails"
-      />
-    </section>
   </main>
 </template>
 
 <style scoped>
 .explore-page {
-  max-width: 1200px;
+  max-width: 1440px;
   margin: 0 auto;
-  padding: 40px 24px;
+  padding: 45px 6%;
 }
 
-.page-heading {
-  margin-bottom: 28px;
+/* Heading */
+.explore-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  margin-bottom: 35px;
 }
 
 .eyebrow {
-  color: #2878ff;
-  font-size: 12px;
+  display: inline-block;
+  margin-bottom: 12px;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.heading-content h1 {
+  margin: 0 0 12px;
+  color: #172554;
+  font-size: clamp(27px, 4vw, 36px);
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.heading-content p {
+  max-width: 600px;
+  margin: 0;
+  color: #64748b;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+/* Add opportunity button */
+.add-opportunity-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 19px;
+  white-space: nowrap;
+  border: none;
+  border-radius: 11px;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: white;
+  font-size: 14px;
   font-weight: 700;
-  letter-spacing: 1px;
+  cursor: pointer;
+  box-shadow: 0 5px 15px rgba(37, 99, 235, 0.2);
+  transition: all 0.2s ease;
 }
 
-h1 {
-  margin: 8px 0;
-  color: #153a8a;
-  font-size: clamp(28px, 4vw, 40px);
+.add-opportunity-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
 }
 
-.page-heading > p:last-child {
+.plus-icon {
+  font-size: 22px;
+  line-height: 1;
+}
+
+/* Search and filters */
+.filter-section {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 35px;
+  padding: 18px;
+  background: white;
+  border: 1px solid #e8edf5;
+  border-radius: 14px;
+  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+}
+
+.search-box {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 180px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+}
+
+.search-icon {
   color: #64748b;
+  font-size: 24px;
 }
 
-.search-input {
-  box-sizing: border-box;
+.search-box input {
   width: 100%;
-  margin-bottom: 16px;
-  padding: 14px 16px;
-  border: 1px solid #cbd5e1;
-  border-radius: 10px;
-  font: inherit;
-}
-
-.search-input:focus {
-  border-color: #2878ff;
-  outline: 2px solid #dbeafe;
-}
-
-.results-count {
-  margin-bottom: 20px;
-  color: #64748b;
+  height: 43px;
+  border: none;
+  outline: none;
+  color: #172554;
   font-size: 14px;
 }
 
-.state-message {
-  padding: 30px;
-  margin-top: 20px;
-  text-align: center;
-  color: #64748b;
-  background: #f8fafc;
-  border-radius: 10px;
+.filter-section select {
+  min-width: 150px;
+  height: 45px;
+  padding: 0 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: white;
+  color: #334155;
+  outline: none;
+  cursor: pointer;
 }
 
-.error-state {
+/* Results */
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+.results-header h2 {
+  margin: 0 0 6px;
+  color: #172554;
+  font-size: 21px;
+  font-weight: 750;
+}
+
+.results-header p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Loading */
+.state-message {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 20px;
+  color: #64748b;
+  text-align: center;
+}
+
+.loader {
+  width: 35px;
+  height: 35px;
+  border: 3px solid #dbeafe;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Error */
+.error-state h3 {
   color: #dc2626;
 }
 
 .error-state button {
-  padding: 10px 20px;
-  margin-top: 12px;
-  color: white;
-  background: #2878ff;
+  padding: 10px 18px;
   border: none;
   border-radius: 8px;
+  background: #2563eb;
+  color: white;
   cursor: pointer;
+}
+
+/* Responsive */
+@media (max-width: 750px) {
+  .explore-page {
+    padding: 30px 5%;
+  }
+
+  .explore-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filter-section {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .filter-section select {
+    width: 100%;
+  }
 }
 </style>

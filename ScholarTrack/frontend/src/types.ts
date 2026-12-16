@@ -13,6 +13,12 @@ export type ApplicationStatus =
   | 'Accepted'
   | 'Rejected'
 
+export type FundingType =
+  | 'Fully Funded'
+  | 'Partially Funded'
+  | 'Award'
+  
+
 export interface Opportunity {
   id: string
   title: string
@@ -21,7 +27,7 @@ export interface Opportunity {
   country: string
   description: string
   funding: string
-  fundingType: 'Fully Funded' | 'Partially Funded' | 'Award'
+  fundingType: FundingType
   deadline: string
   studyLevel: string[]
   fieldOfStudy: string[]
@@ -34,19 +40,26 @@ export interface Application {
   id: string
   userId: string
   opportunityId: string
-  studentName: string
-  email?: string
   motivation?: string
   status: ApplicationStatus
   submittedAt: string | null
-  deadline: string
 }
 
-export interface Student {
+export type UserRole = 'student' | 'admin'
+
+
+export interface User {
   id: string
   fullName: string
   email: string
-  role?: 'student' | 'admin'
+  role: UserRole
+}
+
+export interface SavedOpportunity {
+  id: string
+  userId: string
+  opportunityId: string
+  savedAt: string
 }
 
 export interface CategoryFilter {

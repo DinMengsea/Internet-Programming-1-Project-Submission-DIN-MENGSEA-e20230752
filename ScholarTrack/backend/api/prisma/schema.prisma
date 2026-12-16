@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  STUDENT
+  ADMIN
+}
+
+enum OpportunityCategory {
+  SCHOLARSHIP
+  COMPETITION
+  FELLOWSHIP
+  INTERNSHIP
+  RESEARCH
+}
+
+enum FundingType {
+  FULLY_FUNDED
+  PARTIALLY_FUNDED
+  AWARD
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  ACCEPTED
+  REJECTED
+}
+
+model User {
+  id        String   @id @default(uuid())
+  fullName  String
+  email     String   @unique
+  password  String
+  role      UserRole @default(STUDENT)
+  createdAt DateTime @default(now())
+
+  applications     Application[]
+  savedOpportunities SavedOpportunity[]
+}
+
+model Opportunity {
+  id           String             @id @default(uuid())
+  title        String
+  provider     String
+  category     OpportunityCategory
+  country      String
+  description  String
+  funding      String
+  fundingType  FundingType
+  deadline     DateTime
+  studyLevel   String[]
+  fieldOfStudy  String[]
+  imageUrl     String
+  eligibility  String[]
+  benefits     String[]
+  createdAt    DateTime @default(now())
+
+  applications      Application[]
+  savedOpportunities SavedOpportunity[]
+}
+
+model Application {
+  id            String            @id @default(uuid())
+  userId        String
+  opportunityId String
+  motivation    String?
+  status        ApplicationStatus @default(DRAFT)
+  submittedAt   DateTime?
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([opportunityId])
+  @@unique([userId, opportunityId])
+}
+
+model SavedOpportunity {
+  id            String   @id @default(uuid())
+  userId        String
+  opportunityId String
+  savedAt       DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  opportunity Opportunity @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, opportunityId])
+}

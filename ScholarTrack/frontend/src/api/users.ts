@@ -1,24 +1,23 @@
-
-import type { Student } from '../types'
+import type { User } from '../types'
 import { get, post, put, remove } from './http'
 
-export function getUsers(): Promise<Student[]> {
-  return get<Student[]>('/users')
+export function getUsers(): Promise<User[]> {
+  return get<User[]>('/users')
 }
 
-export function getUserById(id: string): Promise<Student> {
-  return get<Student>(`/users/${encodeURIComponent(id)}`)
+export function getUserById(id: string): Promise<User> {
+  return get<User>(`/users/${encodeURIComponent(id)}`)
 }
 
-export function createUser(user: Student): Promise<Student> {
-  return post<Student>('/users', user)
+export function createUser(user: User): Promise<User> {
+  return post<User>('/users', user)
 }
 
 export function updateUser(
   id: string,
-  user: Partial<Student>,
-): Promise<Student> {
-  return put<Student>(
+  user: Partial<User>,
+): Promise<User> {
+  return put<User>(
     `/users/${encodeURIComponent(id)}`,
     user,
   )

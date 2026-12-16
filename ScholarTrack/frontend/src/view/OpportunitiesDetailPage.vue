@@ -321,6 +321,7 @@ async function submitApplication() {
   height: 280px;
   object-fit: cover;
   background: #eff6ff;
+  object-position: center;
 }
 
 .detail-content {

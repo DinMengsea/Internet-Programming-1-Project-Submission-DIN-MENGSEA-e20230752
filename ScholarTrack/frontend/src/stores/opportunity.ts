@@ -20,7 +20,7 @@ export const useOpportunityStore = defineStore('opportunity', () => {
   const hasData = computed(
     () => !loading.value &&
       !error.value &&
-      opportunities.value.length > 0,
+      opportunities.value.length > 0,                                                                    
   )
 
   // Fetch opportunities from API

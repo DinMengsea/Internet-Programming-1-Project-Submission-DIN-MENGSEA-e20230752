@@ -5,9 +5,13 @@ import { useRoute, useRouter } from 'vue-router'
 import type { Opportunity } from '../types'
 import { getOpportunityById } from '../api/opportunities'
 import { createApplication } from '../api/applications'
+import { useAuthStore } from '../stores/auth'
+import Navbar from '../components/Navbar.vue'
+
 
 const route = useRoute()
 const router = useRouter()
+const authStore = useAuthStore()
 
 const opportunity = ref<Opportunity | null>(null)
 const loading = ref(false)
@@ -37,8 +41,8 @@ function goBack() {
 }
 
 // Application form
-const studentName = ref('')
-const email = ref('')
+const studentName = ref(authStore.currentUser?.fullName ?? '')
+const email = ref(authStore.currentUser?.email ?? '')
 const motivation = ref('')
 
 const errors = ref({
@@ -85,19 +89,19 @@ async function submitApplication() {
     return
   }
 
+  if (!authStore.currentUser) {
+    submitError.value = 'Please sign in before submitting an application.'
+    await router.push('/login')
+    return
+  }
+
   submitting.value = true
 
   try {
     await createApplication({
-      id: `app-${Date.now()}`,
-      userId: 'user-001',
+      userId: authStore.currentUser!.id,
       opportunityId: opportunity.value.id,
-      studentName: studentName.value.trim(),
-      email: email.value.trim(),
       motivation: motivation.value.trim(),
-      status: 'Submitted',
-      submittedAt: new Date().toISOString().slice(0, 10),
-      deadline: opportunity.value.deadline,
     })
 
     successMessage.value = 'Your application has been submitted successfully!'
@@ -120,7 +124,9 @@ async function submitApplication() {
 </script>
 
 <template>
-  <main class="detail-page">
+  <div class="detail-layout">
+    <Navbar />
+    <main class="detail-page">
     <button class="back-button" @click="goBack">
       ← Back to opportunities
     </button>
@@ -289,10 +295,16 @@ async function submitApplication() {
         </section>
       </div>
     </article>
-  </main>
+    </main>
+  </div>
 </template>
 
 <style scoped>
+.detail-layout {
+  min-height: 100vh;
+  background: #F5F5EF;
+}
+
 .detail-page {
   max-width: 1000px;
   margin: 0 auto;

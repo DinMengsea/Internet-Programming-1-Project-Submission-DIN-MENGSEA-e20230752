@@ -1,12 +1,21 @@
+
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
 import type { User } from '../types'
-import { getUserById } from '../api/users'
+
+interface AuthUser {
+  id: string
+  fullName: string
+  email: string
+  role: 'ADMIN' | 'STUDENT' | 'admin' | 'student'
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const currentUser = ref<User | null>(null)
   const loading = ref(false)
   const error = ref('')
+
+  const isLoggedIn = computed(() => currentUser.value !== null)
 
   const isAdmin = computed(
     () => currentUser.value?.role === 'admin'
@@ -16,40 +25,62 @@ export const useAuthStore = defineStore('auth', () => {
     () => currentUser.value?.role === 'student'
   )
 
-  async function loginAs(userId: string) {
-    loading.value = true
-    error.value = ''
-
+  function initializeAuth() {
     try {
-      currentUser.value = await getUserById(userId)
-    } catch {
-      error.value = 'Failed to load user.'
-    } finally {
-      loading.value = false
+      const savedUser = localStorage.getItem('scholartrack_user')
+
+      if (!savedUser) {
+        currentUser.value = null
+        return
+      }
+
+      const user = JSON.parse(savedUser) as AuthUser
+
+      currentUser.value = {
+        id: user.id,
+        fullName: user.fullName,
+        email: user.email,
+        role: user.role.toLowerCase() as User['role'],
+      }
+    } catch (err) {
+      console.error('Unable to restore user session:', err)
+      logout()
     }
   }
 
-  async function switchRole() {
-    if (!currentUser.value) {
-      await loginAs('user-001')
-      return
+  function setCurrentUser(user: AuthUser) {
+    const normalizedUser: User = {
+      id: user.id,
+      fullName: user.fullName,
+      email: user.email,
+      role: user.role.toLowerCase() as User['role'],
     }
 
-    const nextUserId =
-      currentUser.value.role === 'student'
-        ? 'user-002'
-        : 'user-001'
+    currentUser.value = normalizedUser
 
-    await loginAs(nextUserId)
+    localStorage.setItem(
+      'scholartrack_user',
+      JSON.stringify(normalizedUser)
+    )
+  }
+
+  function logout() {
+    currentUser.value = null
+    error.value = ''
+
+    localStorage.removeItem('scholartrack_user')
+    localStorage.removeItem('scholartrack_token')
   }
 
   return {
     currentUser,
     loading,
     error,
+    isLoggedIn,
     isAdmin,
     isStudent,
-    loginAs,
-    switchRole,
+    initializeAuth,
+    setCurrentUser,
+    logout,
   }
 })

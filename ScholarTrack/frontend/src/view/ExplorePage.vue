@@ -7,6 +7,7 @@ import { storeToRefs } from 'pinia'
 import { useAuthStore } from '../stores/auth'
 import { useOpportunityStore } from '../stores/opportunity'
 import OpportunityGrid from '../components/OpportunitiesGrid.vue'
+import Navbar from '../components/Navbar.vue'
 
 const router = useRouter()
 
@@ -78,106 +79,117 @@ onMounted(() => {
 </script>
 
 <template>
-  <main class="explore-page">
+  <div class="explore-layout">
 
-    <!-- Page heading -->
-    <section class="explore-header">
-      <div class="heading-content">
-        <span class="eyebrow">DISCOVER YOUR FUTURE</span>
+    <!-- Shared Navigation -->
+    <Navbar />
 
-        <h1>Explore Opportunities</h1>
+    <main class="explore-page">
 
-        <p>
-          Discover scholarships, internships, and competitions
-          that help you achieve your goals.
-        </p>
-      </div>
+      <!-- Page heading -->
+      <section class="explore-header">
+        <div class="heading-content">
+          <span class="eyebrow">DISCOVER YOUR FUTURE</span>
 
-      <!-- Only Admin can see this button -->
-      <button
-        v-if="authStore.isAdmin"
-        class="add-opportunity-btn"
-        @click="goToCreateOpportunity"
-      >
-        <span class="plus-icon">+</span>
-        Add Opportunity
-      </button>
-    </section>
+          <h1>Explore Opportunities</h1>
 
-    <!-- Search and filters -->
-    <section class="filter-section">
+          <p>
+            Discover scholarships, internships, and competitions
+            that help you achieve your goals.
+          </p>
+        </div>
 
-      <div class="search-box">
-        <span class="search-icon">⌕</span>
-
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Search opportunities..."
-        />
-      </div>
-
-      <select v-model="selectedCategory">
-        <option
-          v-for="category in categories"
-          :key="category"
-          :value="category"
+        <!-- Only Admin can see this button -->
+        <button
+          v-if="authStore.isAdmin"
+          class="add-opportunity-btn"
+          @click="goToCreateOpportunity"
         >
-          {{ category === 'All' ? 'All Categories' : category }}
-        </option>
-      </select>
+          <span class="plus-icon">+</span>
+          Add Opportunity
+        </button>
+      </section>
 
-      <select v-model="selectedCountry">
-        <option
-          v-for="country in countries"
-          :key="country"
-          :value="country"
-        >
-          {{ country === 'All' ? 'All Countries' : country }}
-        </option>
-      </select>
+      <!-- Search and filters -->
+      <section class="filter-section">
 
-    </section>
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
 
-    <!-- Results information -->
-    <section class="results-header">
-      <div>
-        <h2>Available Opportunities</h2>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Search opportunities..."
+          />
+        </div>
 
-        <p>
-          Showing {{ filteredOpportunities.length }}
-          opportunities
-        </p>
+        <select v-model="selectedCategory">
+          <option
+            v-for="category in categories"
+            :key="category"
+            :value="category"
+          >
+            {{ category === 'All' ? 'All Categories' : category }}
+          </option>
+        </select>
+
+        <select v-model="selectedCountry">
+          <option
+            v-for="country in countries"
+            :key="country"
+            :value="country"
+          >
+            {{ country === 'All' ? 'All Countries' : country }}
+          </option>
+        </select>
+
+      </section>
+
+      <!-- Results information -->
+      <section class="results-header">
+        <div>
+          <h2>Available Opportunities</h2>
+
+          <p>
+            Showing {{ filteredOpportunities.length }}
+            opportunities
+          </p>
+        </div>
+      </section>
+
+      <!-- Loading -->
+      <div v-if="loading" class="state-message">
+        <div class="loader"></div>
+        <p>Loading opportunities...</p>
       </div>
-    </section>
 
-    <!-- Loading -->
-    <div v-if="loading" class="state-message">
-      <div class="loader"></div>
-      <p>Loading opportunities...</p>
-    </div>
+      <!-- Error -->
+      <div v-else-if="error" class="state-message error-state">
+        <h3>Something went wrong</h3>
+        <p>{{ error }}</p>
 
-    <!-- Error -->
-    <div v-else-if="error" class="state-message error-state">
-      <h3>Something went wrong</h3>
-      <p>{{ error }}</p>
+        <button @click="opportunityStore.fetchOpportunities()">
+          Try Again
+        </button>
+      </div>
 
-      <button @click="opportunityStore.fetchOpportunities()">
-        Try Again
-      </button>
-    </div>
+      <!-- Opportunity cards -->
+      <OpportunityGrid
+        v-else
+        :opportunities="filteredOpportunities"
+        @view-details="handleViewDetails"
+      />
 
-    <!-- Opportunity cards -->
-    <OpportunityGrid
-      v-else
-      :opportunities="filteredOpportunities"
-      @view-details="handleViewDetails"
-    />
-
-  </main>
+    </main>
+  </div>
 </template>
 
 <style scoped>
+.explore-layout {
+  min-height: 100vh;
+  background: #F5F5EF;
+}
+
 .explore-page {
   max-width: 1440px;
   margin: 0 auto;

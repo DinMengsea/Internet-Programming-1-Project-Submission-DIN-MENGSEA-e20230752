@@ -6,6 +6,8 @@ import { OpportunitiesModule } from './opportunities/opportunities.module.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { ApplicationsModule } from './applications/applications.module.js';
 import { SavedOpportunitiesModule } from './saved-opportunities/saved-opportunities.module.js';
+import { UsersModule } from './users/users.module.js'
+import { AuthModule } from './auth/auth.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -20,9 +22,11 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       serviceId: 'api',
     }),
     PrismaModule,
+    UsersModule,
     OpportunitiesModule,
     ApplicationsModule,
     SavedOpportunitiesModule,
+    AuthModule,
   ],
   controllers: [AppController],
   providers: [AppService],

@@ -39,6 +39,8 @@ export interface Opportunity {
 export interface Application {
   id: string
   userId: string
+
+  
   opportunityId: string
   motivation?: string
   status: ApplicationStatus

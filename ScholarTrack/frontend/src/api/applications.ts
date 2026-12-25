@@ -2,6 +2,12 @@
 import type { Application } from '../types'
 import { get, post, put, remove } from './http'
 
+export interface CreateApplicationPayload {
+  userId: string
+  opportunityId: string
+  motivation?: string
+}
+
 export function getApplications(): Promise<Application[]> {
   return get<Application[]>('/applications')
 }
@@ -15,7 +21,7 @@ export function getApplicationsByUser(userId: string): Promise<Application[]> {
 }
 
 export function createApplication(
-  application: Application,
+  application: CreateApplicationPayload,
 ): Promise<Application> {
   return post<Application>('/applications', application)
 }

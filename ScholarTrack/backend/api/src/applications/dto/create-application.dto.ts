@@ -1,20 +1,21 @@
-
 import {
   IsString,
   IsUUID,
   IsOptional,
   MaxLength,
-} from 'class-validator';
+  IsNotEmpty,
+} from 'class-validator'
 
 export class CreateApplicationDto {
   @IsUUID()
-  userId: string;
+  userId: string
 
   @IsString()
-  opportunityId: string;
+  @IsNotEmpty()
+  opportunityId: string
 
   @IsOptional()
   @IsString()
   @MaxLength(2000)
-  motivation?: string;
+  motivation?: string
 }

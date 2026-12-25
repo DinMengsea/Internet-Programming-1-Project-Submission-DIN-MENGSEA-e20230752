@@ -16,9 +16,7 @@ export async function get<T>(endpoint: string): Promise<T> {
       details: errorDetails,
     })
 
-    throw new Error(
-      `Request failed: ${response.status} - ${errorDetails}`,
-    )
+    throw new Error(`Request failed: ${response.status} - ${errorDetails}`)
   }
 
   return response.json() as Promise<T>
@@ -47,12 +45,9 @@ export async function post<T>(
       url: `${API_BASE_URL}${endpoint}`,
       status: response.status,
       details: errorDetails,
-      submittedData: data,
     })
 
-    throw new Error(
-      `Request failed: ${response.status} - ${errorDetails}`,
-    )
+    throw new Error(`Request failed: ${response.status} - ${errorDetails}`)
   }
 
   return response.json() as Promise<T>
@@ -81,12 +76,40 @@ export async function put<T>(
       url: `${API_BASE_URL}${endpoint}`,
       status: response.status,
       details: errorDetails,
-      submittedData: data,
     })
 
-    throw new Error(
-      `Request failed: ${response.status} - ${errorDetails}`,
-    )
+    throw new Error(`Request failed: ${response.status} - ${errorDetails}`)
+  }
+
+  return response.json() as Promise<T>
+}
+
+/**
+ * PATCH request
+ */
+export async function patch<T>(
+  endpoint: string,
+  data: unknown,
+): Promise<T> {
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify(data),
+  })
+
+  if (!response.ok) {
+    const errorDetails = await response.text()
+
+    console.error('API PATCH Error:', {
+      url: `${API_BASE_URL}${endpoint}`,
+      status: response.status,
+      details: errorDetails,
+    })
+
+    throw new Error(`Request failed: ${response.status} - ${errorDetails}`)
   }
 
   return response.json() as Promise<T>
@@ -109,8 +132,6 @@ export async function remove(endpoint: string): Promise<void> {
       details: errorDetails,
     })
 
-    throw new Error(
-      `Request failed: ${response.status} - ${errorDetails}`,
-    )
+    throw new Error(`Request failed: ${response.status} - ${errorDetails}`)
   }
 }
